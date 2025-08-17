@@ -312,6 +312,10 @@ class PassportPhotoConverter {
 
             // 처리된 이미지 데이터 저장
             this.processedImageData = this.resultCanvas.toDataURL('image/png');
+            console.log('📸 이미지 처리 완료:');
+            console.log('- 원본 크롭 이미지 크기:', img.width, 'x', img.height);
+            console.log('- 여권사진 규격 조정:', this.PASSPORT_WIDTH, 'x', this.PASSPORT_HEIGHT);
+            console.log('- processedImageData 저장 완료');
 
             // 결과 섹션으로 전환
             this.showSection('result');
@@ -450,7 +454,17 @@ class PassportPhotoConverter {
 
             // 크롭된 이미지 데이터를 사용 (원본이 아닌 크롭된 사진)
             const imageDataToProcess = this.processedImageData || this.capturedImageData;
-            console.log('처리할 이미지:', imageDataToProcess === this.processedImageData ? '크롭된 사진' : '원본 사진');
+            console.log('🔍 AI 배경제거 디버깅:');
+            console.log('- capturedImageData 존재:', !!this.capturedImageData);
+            console.log('- processedImageData 존재:', !!this.processedImageData);
+            console.log('- 처리할 이미지:', imageDataToProcess === this.processedImageData ? '크롭된 사진(processedImageData)' : '원본 사진(capturedImageData)');
+
+            // 이미지 크기 확인을 위해 임시 이미지 생성
+            const tempImg = new Image();
+            tempImg.onload = () => {
+                console.log('- 전송할 이미지 크기:', tempImg.width, 'x', tempImg.height);
+            };
+            tempImg.src = imageDataToProcess;
 
             // Base64를 Blob으로 변환
             const response = await fetch(imageDataToProcess);
