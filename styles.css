@@ -180,10 +180,13 @@ header p {
 }
 
 #result-canvas {
-    max-width: 100%;
-    height: auto;
+    /* 여권사진 비율 유지 (413:513 = 약 0.805:1) */
+    width: 300px;  /* 고정 너비 */
+    height: 372px; /* 비율에 맞는 높이 (300 * 513/413) */
     border-radius: 10px;
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    object-fit: contain; /* 비율 유지하면서 맞춤 */
+    background: white; /* 배경색 설정 */
 }
 
 /* 컨트롤 버튼 */
@@ -328,6 +331,12 @@ header p {
         width: auto;
         margin: 5px;
     }
+
+    /* 모바일에서 캔버스 크기 조정 */
+    #result-canvas {
+        width: 250px;  /* 모바일에서 더 작게 */
+        height: 310px; /* 비율 유지 (250 * 513/413) */
+    }
 }
 
 @media (max-width: 480px) {
@@ -335,6 +344,12 @@ header p {
         display: block;
         width: 100%;
         margin: 10px 0;
+    }
+
+    /* 작은 화면에서 캔버스 더 작게 */
+    #result-canvas {
+        width: 200px;  /* 작은 화면에서 더 작게 */
+        height: 248px; /* 비율 유지 (200 * 513/413) */
     }
 }
 
