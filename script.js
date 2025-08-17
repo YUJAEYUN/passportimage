@@ -448,8 +448,12 @@ class PassportPhotoConverter {
         try {
             console.log('🐍 파이썬 AI 서버로 배경 제거 시작...');
 
+            // 크롭된 이미지 데이터를 사용 (원본이 아닌 크롭된 사진)
+            const imageDataToProcess = this.processedImageData || this.capturedImageData;
+            console.log('처리할 이미지:', imageDataToProcess === this.processedImageData ? '크롭된 사진' : '원본 사진');
+
             // Base64를 Blob으로 변환
-            const response = await fetch(this.capturedImageData);
+            const response = await fetch(imageDataToProcess);
             const blob = await response.blob();
 
             // FormData 생성
@@ -518,7 +522,7 @@ class PassportPhotoConverter {
 
 
     async applyAIBackgroundRemoval() {
-        if (!this.capturedImageData) {
+        if (!this.processedImageData && !this.capturedImageData) {
             alert('변환할 이미지가 없습니다.');
             return;
         }
