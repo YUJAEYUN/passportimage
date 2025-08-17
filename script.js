@@ -4,6 +4,7 @@ class PassportPhotoConverter {
         this.video = document.getElementById('video');
         this.resultCanvas = document.getElementById('result-canvas');
         this.captureBtn = document.getElementById('capture-btn');
+        this.flipBtn = document.getElementById('flip-btn');
         this.retakeBtn = document.getElementById('retake-btn');
         this.whiteBgBtn = document.getElementById('white-bg-btn');
         this.simpleBgBtn = document.getElementById('simple-bg-btn');
@@ -27,6 +28,7 @@ class PassportPhotoConverter {
         this.capturedImageData = null;
         this.processedImageData = null;
         this.pythonAIReady = false;
+        this.isFlipped = true; // 기본적으로 좌우반전 상태
         
         // 여권 사진 규격 (공식 권장 사이즈)
         this.PASSPORT_WIDTH = 413;   // 413px (300dpi 기준)
@@ -85,6 +87,7 @@ class PassportPhotoConverter {
     
     setupEventListeners() {
         this.captureBtn.addEventListener('click', () => this.capturePhoto());
+        this.flipBtn.addEventListener('click', () => this.toggleFlip());
         this.retakeBtn.addEventListener('click', () => this.retakePhoto());
         this.whiteBgBtn.addEventListener('click', () => this.applyAIBackgroundRemoval());
         this.simpleBgBtn.addEventListener('click', () => this.applySimpleBackgroundRemoval());
@@ -97,7 +100,23 @@ class PassportPhotoConverter {
         });
         this.applyThreshold.addEventListener('click', () => this.applyCustomThreshold());
     }
-    
+
+    toggleFlip() {
+        this.isFlipped = !this.isFlipped;
+        this.updateVideoFlip();
+
+        // 버튼 텍스트 업데이트
+        this.flipBtn.textContent = this.isFlipped ? '🔄 좌우반전 ON' : '🔄 좌우반전 OFF';
+    }
+
+    updateVideoFlip() {
+        if (this.isFlipped) {
+            this.video.style.transform = 'scaleX(-1)';
+        } else {
+            this.video.style.transform = 'scaleX(1)';
+        }
+    }
+
     async startCamera() {
         try {
             // 로딩 상태 표시
@@ -133,6 +152,11 @@ class PassportPhotoConverter {
             // 카메라 준비 완료
             this.captureBtn.disabled = false;
             this.captureBtn.textContent = '촬영하기';
+
+            // 초기 좌우반전 상태 적용
+            this.updateVideoFlip();
+            this.flipBtn.textContent = this.isFlipped ? '🔄 좌우반전 ON' : '🔄 좌우반전 OFF';
+
             this.showSection('camera');
 
         } catch (error) {
@@ -196,9 +220,13 @@ class PassportPhotoConverter {
             tempCanvas.width = this.video.videoWidth;
             tempCanvas.height = this.video.videoHeight;
 
-            // 비디오 프레임을 캔버스에 좌우반전하여 그리기
-            tempCtx.scale(-1, 1); // 좌우반전
-            tempCtx.drawImage(this.video, -tempCanvas.width, 0);
+            // 비디오 프레임을 캔버스에 그리기 (좌우반전 상태에 따라)
+            if (this.isFlipped) {
+                tempCtx.scale(-1, 1); // 좌우반전
+                tempCtx.drawImage(this.video, -tempCanvas.width, 0);
+            } else {
+                tempCtx.drawImage(this.video, 0, 0);
+            }
 
             // 캡처된 이미지 데이터 저장
             this.capturedImageData = tempCanvas.toDataURL('image/png');
