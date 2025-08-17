@@ -10,6 +10,12 @@ class PassportPhotoConverter {
         this.downloadBtn = document.getElementById('download-btn');
         this.retryBtn = document.getElementById('retry-btn');
 
+        // 커피 모달 요소들
+        this.coffeeModal = document.getElementById('coffee-modal');
+        this.coffeeSupportBtn = document.getElementById('coffee-support-btn');
+        this.coffeeLaterBtn = document.getElementById('coffee-later-btn');
+        this.coffeeCloseBtn = document.querySelector('.coffee-close');
+
         // 파이썬 AI 서버 URL (환경에 따라 자동 설정)
         this.serverUrl = window.location.origin;
         
@@ -87,6 +93,18 @@ class PassportPhotoConverter {
         this.whiteBgBtn.addEventListener('click', () => this.applyAIBackgroundRemoval());
         this.downloadBtn.addEventListener('click', () => this.downloadPhoto());
         this.retryBtn.addEventListener('click', () => this.startCamera());
+
+        // 커피 모달 이벤트 리스너
+        this.coffeeSupportBtn.addEventListener('click', () => this.openCoffeePage());
+        this.coffeeLaterBtn.addEventListener('click', () => this.hideCoffeeModal());
+        this.coffeeCloseBtn.addEventListener('click', () => this.hideCoffeeModal());
+
+        // 모달 배경 클릭 시 닫기
+        this.coffeeModal.addEventListener('click', (e) => {
+            if (e.target === this.coffeeModal) {
+                this.hideCoffeeModal();
+            }
+        });
 
 
     }
@@ -665,8 +683,10 @@ class PassportPhotoConverter {
                 const jpegData = canvas.toDataURL('image/jpeg', 0.95);
                 this.downloadFile(jpegData, `${fileName}.jpg`);
 
-                // 다운로드 완료 메시지
-                alert('📸 여권사진 다운로드 완료!\n\n규격: 413×513px\n해상도: 300dpi\n형식: JPEG\n\n여권 신청에 사용하실 수 있습니다.');
+                // 다운로드 완료 후 커피 모달 표시
+                setTimeout(() => {
+                    this.showCoffeeModal();
+                }, 500); // 다운로드 완료 후 0.5초 뒤 표시
             };
             img.src = imageData;
 
@@ -707,6 +727,24 @@ class PassportPhotoConverter {
         }
     }
     
+    // 커피 모달 표시
+    showCoffeeModal() {
+        this.coffeeModal.classList.add('show');
+        document.body.style.overflow = 'hidden'; // 스크롤 방지
+    }
+
+    // 커피 모달 숨기기
+    hideCoffeeModal() {
+        this.coffeeModal.classList.remove('show');
+        document.body.style.overflow = ''; // 스크롤 복원
+    }
+
+    // 커피 후원 페이지 열기
+    openCoffeePage() {
+        window.open('https://buymeacoffee.com/yujaeyun?new=1', '_blank');
+        this.hideCoffeeModal();
+    }
+
     // 리소스 정리
     cleanup() {
         if (this.stream) {
