@@ -14,8 +14,8 @@ class PassportPhotoConverter {
         this.thresholdValue = document.getElementById('threshold-value');
         this.applyThreshold = document.getElementById('apply-threshold');
 
-        // 파이썬 AI 서버 URL
-        this.serverUrl = 'https://passportimage-production.up.railway.app';
+        // 파이썬 AI 서버 URL (환경에 따라 자동 설정)
+        this.serverUrl = window.location.origin;
         
         this.cameraSection = document.getElementById('camera-section');
         this.resultSection = document.getElementById('result-section');

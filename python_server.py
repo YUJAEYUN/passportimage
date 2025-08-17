@@ -23,19 +23,21 @@ app.add_middleware(
 )
 
 # 정적 파일 서빙 (CSS, JS 등)
-app.mount("/static", StaticFiles(directory=".", html=True), name="static")
+app.mount("/static", StaticFiles(directory="."), name="static")
 
-# 루트 경로에서 index.html 서빙
-@app.get("/")
-async def read_root():
-    return FileResponse("index.html", media_type="text/html")
+# 개별 정적 파일들에 대한 라우트 추가
+@app.get("/styles.css")
+async def serve_css():
+    return FileResponse("styles.css", media_type="text/css")
+
+@app.get("/script.js")
+async def serve_js():
+    return FileResponse("script.js", media_type="application/javascript")
 
 # 여권사진 규격 (픽셀) - 공식 권장 사이즈
 PASSPORT_WIDTH = 413
 PASSPORT_HEIGHT = 513
 DPI = 300  # 해상도 300dpi
-
-
 
 # rembg 세션 초기화 (u2netp 모델 - 더 정교한 사람 배경 제거)
 rembg_session = new_session('u2netp')
@@ -73,14 +75,11 @@ def resize_to_passport_size(image: Image.Image) -> Image.Image:
 
     return passport_img
 
-
-
+# 루트 경로에서 index.html 서빙
 @app.get("/")
 async def serve_index():
     """메인 페이지 서빙"""
-    with open("index.html", "r", encoding="utf-8") as f:
-        content = f.read()
-    return content
+    return FileResponse("index.html", media_type="text/html")
 
 @app.post("/api/remove-background")
 async def remove_background_api(image: UploadFile = File(...)):
