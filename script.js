@@ -133,12 +133,13 @@ class PassportPhotoConverter {
                 throw new Error('이 브라우저는 카메라 기능을 지원하지 않습니다.');
             }
 
-            // 카메라 스트림 요청
+            // 카메라 스트림 요청 (초고화질 설정)
             this.stream = await navigator.mediaDevices.getUserMedia({
                 video: {
-                    width: { ideal: 640 },
-                    height: { ideal: 480 },
-                    facingMode: 'user'
+                    width: { ideal: 1920, min: 1280 },
+                    height: { ideal: 1080, min: 720 },
+                    facingMode: 'user',
+                    frameRate: { ideal: 30 }
                 }
             });
 
