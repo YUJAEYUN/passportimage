@@ -4,10 +4,11 @@ from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 import uvicorn
 from rembg import remove, new_session
-from PIL import Image, ImageOps, ImageFilter
+from PIL import Image, ImageOps, ImageFilter, ImageEnhance, ImageDraw
 import io
 import base64
 import os
+import numpy as np
 
 
 
@@ -41,6 +42,68 @@ DPI = 300  # 해상도 300dpi
 
 # rembg 세션 초기화 (u2netp 모델 - 더 정교한 사람 배경 제거)
 rembg_session = new_session('u2netp')
+
+def enhance_portrait_naturally(image: Image.Image) -> Image.Image:
+    """사진관에서 찍은 것처럼 자연스럽게 보정"""
+    # 1. 약간의 밝기 향상 (사진관 조명 효과)
+    enhancer = ImageEnhance.Brightness(image)
+    image = enhancer.enhance(1.05)  # 5% 밝게
+
+    # 2. 대비 약간 증가 (선명도 향상)
+    enhancer = ImageEnhance.Contrast(image)
+    image = enhancer.enhance(1.08)  # 8% 대비 증가
+
+    # 3. 색상 채도 약간 증가 (생동감)
+    enhancer = ImageEnhance.Color(image)
+    image = enhancer.enhance(1.03)  # 3% 채도 증가
+
+    return image
+
+def create_natural_shadow(image: Image.Image, alpha_mask: Image.Image) -> Image.Image:
+    """자연스러운 그림자 효과 생성"""
+    # 그림자용 마스크 생성 (약간 흐리게)
+    shadow_mask = alpha_mask.filter(ImageFilter.GaussianBlur(radius=2))
+
+    # 그림자 색상 (매우 연한 회색)
+    shadow_color = (245, 245, 245)  # 거의 흰색에 가까운 연한 회색
+    shadow_bg = Image.new('RGB', image.size, shadow_color)
+
+    # 그림자 위치 (약간 아래쪽으로)
+    shadow_offset = (1, 2)
+
+    # 그림자 배경 생성
+    shadow_canvas = Image.new('RGB', image.size, 'white')
+
+    # 그림자 붙이기 (매우 연하게)
+    shadow_alpha = shadow_mask.point(lambda x: int(x * 0.15))  # 15% 투명도
+    shadow_canvas.paste(shadow_bg, shadow_offset, shadow_alpha)
+
+    return shadow_canvas
+
+def apply_studio_effect(image: Image.Image, alpha_mask: Image.Image) -> Image.Image:
+    """사진관 스튜디오 효과 적용"""
+    # 1. 자연스러운 그림자 생성
+    shadow_bg = create_natural_shadow(image, alpha_mask)
+
+    # 2. 가장자리 부드럽게 처리 (더 자연스럽게)
+    smooth_mask = alpha_mask.filter(ImageFilter.GaussianBlur(radius=0.5))
+
+    # 3. 이미지 품질 향상
+    enhanced_image = enhance_portrait_naturally(image)
+
+    # 4. 최종 합성
+    final_bg = Image.new('RGB', image.size, 'white')
+
+    # 그림자 먼저 적용
+    final_bg = Image.alpha_composite(
+        final_bg.convert('RGBA'),
+        shadow_bg.convert('RGBA')
+    ).convert('RGB')
+
+    # 메인 이미지 적용
+    final_bg.paste(enhanced_image, (0, 0), smooth_mask)
+
+    return final_bg
 
 def resize_to_passport_size(image: Image.Image) -> Image.Image:
     """이미지를 여권사진 크기로 조정 (투명도 유지)"""
@@ -112,27 +175,22 @@ async def remove_background_api(image: UploadFile = File(...)):
         # 여권사진 크기로 조정 (투명도 유지)
         passport_image = resize_to_passport_size(output_image)
 
-        # 흰색 배경 생성
-        white_bg = Image.new('RGB', (PASSPORT_WIDTH, PASSPORT_HEIGHT), 'white')
-
-        # 투명 배경 이미지를 흰색 배경에 자연스럽게 합성
+        # 사진관 스튜디오 효과 적용 (자연스러운 여권사진)
+        print("사진관 스튜디오 효과 적용 중...")
         if passport_image.mode == 'RGBA':
-            # RGB 부분만 추출 (원본 색상 유지)
+            # RGB 부분과 알파 마스크 분리
             rgb_part = passport_image.convert('RGB')
-            # 알파 채널을 마스크로 사용
             alpha_mask = passport_image.split()[-1]
 
-            # 매우 약간의 가장자리 부드럽게 처리 (자연스럽게)
-            alpha_smooth = alpha_mask.filter(ImageFilter.GaussianBlur(radius=0.3))
-
-            # 흰색 배경에 원본 색상 그대로 합성
-            white_bg.paste(rgb_part, (0, 0), alpha_smooth)
+            # 자연스러운 스튜디오 효과 적용
+            final_image = apply_studio_effect(rgb_part, alpha_mask)
         else:
-            # RGBA가 아닌 경우 그대로 붙이기
-            white_bg.paste(passport_image, (0, 0))
+            # RGBA가 아닌 경우 기본 처리
+            enhanced_image = enhance_portrait_naturally(passport_image.convert('RGB'))
+            final_image = Image.new('RGB', (PASSPORT_WIDTH, PASSPORT_HEIGHT), 'white')
+            final_image.paste(enhanced_image, (0, 0))
 
-        # 최종 결과 (원본 색상과 품질 유지)
-        final_image = white_bg
+        print("스튜디오 효과 적용 완료")
 
         # 여권사진 규격에 맞춰 JPEG로 저장 (500KB 이하 목표)
         buffer = io.BytesIO()
