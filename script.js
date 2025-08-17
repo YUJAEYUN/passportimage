@@ -203,24 +203,62 @@ class PassportPhotoConverter {
             // 촬영 효과 (플래시)
             this.showCaptureEffect();
 
-            // 임시 캔버스 생성하여 비디오 프레임 캡처
-            const tempCanvas = document.createElement('canvas');
-            const tempCtx = tempCanvas.getContext('2d');
+            // 가이드라인 영역 계산 (SVG 좌표를 비디오 좌표로 변환)
+            const videoElement = this.video;
+            const videoRect = videoElement.getBoundingClientRect();
 
-            // 비디오 크기에 맞춰 캔버스 설정
-            tempCanvas.width = this.video.videoWidth;
-            tempCanvas.height = this.video.videoHeight;
+            // SVG 가이드라인 좌표 (viewBox="0 0 350 450", 가이드 영역: x=50, y=50, width=250, height=320)
+            const guideX = 50;
+            const guideY = 50;
+            const guideWidth = 250;
+            const guideHeight = 320;
+            const svgWidth = 350;
+            const svgHeight = 450;
 
-            // 비디오 프레임을 캔버스에 그리기 (좌우반전 상태에 따라)
+            // 비디오 실제 크기 대비 가이드 영역 비율 계산
+            const scaleX = this.video.videoWidth / videoRect.width;
+            const scaleY = this.video.videoHeight / videoRect.height;
+
+            // 오버레이 크기 대비 가이드 영역 비율
+            const guideRatioX = guideX / svgWidth;
+            const guideRatioY = guideY / svgHeight;
+            const guideRatioWidth = guideWidth / svgWidth;
+            const guideRatioHeight = guideHeight / svgHeight;
+
+            // 비디오에서 크롭할 실제 좌표 계산
+            const cropX = videoRect.width * guideRatioX * scaleX;
+            const cropY = videoRect.height * guideRatioY * scaleY;
+            const cropWidth = videoRect.width * guideRatioWidth * scaleX;
+            const cropHeight = videoRect.height * guideRatioHeight * scaleY;
+
+            // 전체 비디오 프레임을 임시 캔버스에 그리기
+            const fullCanvas = document.createElement('canvas');
+            const fullCtx = fullCanvas.getContext('2d');
+            fullCanvas.width = this.video.videoWidth;
+            fullCanvas.height = this.video.videoHeight;
+
             if (this.isFlipped) {
-                tempCtx.scale(-1, 1); // 좌우반전
-                tempCtx.drawImage(this.video, -tempCanvas.width, 0);
+                fullCtx.scale(-1, 1);
+                fullCtx.drawImage(this.video, -fullCanvas.width, 0);
             } else {
-                tempCtx.drawImage(this.video, 0, 0);
+                fullCtx.drawImage(this.video, 0, 0);
             }
 
+            // 가이드라인 영역만 크롭하여 새 캔버스에 그리기
+            const cropCanvas = document.createElement('canvas');
+            const cropCtx = cropCanvas.getContext('2d');
+            cropCanvas.width = cropWidth;
+            cropCanvas.height = cropHeight;
+
+            // 크롭된 영역을 새 캔버스에 그리기
+            cropCtx.drawImage(
+                fullCanvas,
+                cropX, cropY, cropWidth, cropHeight,  // 소스 영역
+                0, 0, cropWidth, cropHeight           // 대상 영역
+            );
+
             // 캡처된 이미지 데이터 저장
-            this.capturedImageData = tempCanvas.toDataURL('image/png');
+            this.capturedImageData = cropCanvas.toDataURL('image/png');
 
             // 이미지 처리 및 결과 표시
             this.processAndDisplayImage();
@@ -264,14 +302,16 @@ class PassportPhotoConverter {
         // 이미지 로드
         const img = new Image();
         img.onload = () => {
-            // 원본 이미지를 그대로 결과 캔버스에 표시 (크롭하지 않음)
-            this.resultCanvas.width = img.width;
-            this.resultCanvas.height = img.height;
+            // 크롭된 이미지를 여권사진 규격으로 조정
+            this.resultCanvas.width = this.PASSPORT_WIDTH;
+            this.resultCanvas.height = this.PASSPORT_HEIGHT;
 
             const ctx = this.resultCanvas.getContext('2d');
-            ctx.drawImage(img, 0, 0);
 
-            // 원본 이미지 데이터 저장
+            // 크롭된 이미지를 여권사진 규격에 맞게 스케일링
+            ctx.drawImage(img, 0, 0, this.PASSPORT_WIDTH, this.PASSPORT_HEIGHT);
+
+            // 처리된 이미지 데이터 저장
             this.processedImageData = this.resultCanvas.toDataURL('image/png');
 
             // 결과 섹션으로 전환
