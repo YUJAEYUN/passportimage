@@ -741,7 +741,7 @@ class PassportPhotoConverter {
 
     // 커피 후원 페이지 열기
     openCoffeePage() {
-        window.open('https://buymeacoffee.com/yujaeyun?new=1', '_blank');
+        window.open('https://qr.kakaopay.com/Ej7jLtueI2ee00602', '_blank');
         this.hideCoffeeModal();
     }
 
