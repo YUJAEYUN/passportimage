@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>여권 사진 가이드 & 변환기</title>
+    <link rel="stylesheet" href="styles.css">
+
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>여권 사진 가이드 & 변환기</h1>
+            <p>가이드라인에 맞춰 여권 사진을 촬영하세요</p>
+            <div id="loading-status" class="loading-status">
+                <span>AI 배경 제거 기능 로딩 중...</span>
+            </div>
+        </header>
+
+        <main>
+            <!-- 카메라 섹션 -->
+            <section id="camera-section" class="section active">
+                <div class="camera-container">
+                    <video id="video" autoplay muted playsinline></video>
+                    <div class="guide-overlay">
+                        <svg class="guide-svg" viewBox="0 0 350 450">
+                            <!-- 여권 사진 가이드라인 (3.5cm x 4.5cm 비율) -->
+                            <rect x="50" y="50" width="250" height="350" 
+                                  fill="none" stroke="rgba(255, 255, 255, 0.8)" 
+                                  stroke-width="2" stroke-dasharray="5,5"/>
+                            
+                            <!-- 얼굴 가이드라인 (타원형) -->
+                            <ellipse cx="175" cy="180" rx="80" ry="100" 
+                                     fill="none" stroke="rgba(255, 255, 255, 0.6)" 
+                                     stroke-width="1" stroke-dasharray="3,3"/>
+                            
+                            <!-- 정수리 가이드라인 -->
+                            <line x1="50" y1="80" x2="300" y2="80" 
+                                  stroke="rgba(255, 255, 255, 0.5)" 
+                                  stroke-width="1" stroke-dasharray="2,2"/>
+                            
+                            <!-- 턱 가이드라인 -->
+                            <line x1="50" y1="280" x2="300" y2="280" 
+                                  stroke="rgba(255, 255, 255, 0.5)" 
+                                  stroke-width="1" stroke-dasharray="2,2"/>
+                            
+                            <!-- 중앙선 -->
+                            <line x1="175" y1="50" x2="175" y2="400" 
+                                  stroke="rgba(255, 255, 255, 0.3)" 
+                                  stroke-width="1" stroke-dasharray="1,1"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="controls">
+                    <button id="capture-btn" class="btn primary">촬영하기</button>
+                </div>
+                
+                <div class="instructions">
+                    <ul>
+                        <li>얼굴을 가이드라인 안에 맞춰주세요</li>
+                        <li>정수리와 턱이 가이드라인에 맞도록 조절하세요</li>
+                        <li>정면을 바라보고 자연스러운 표정을 지으세요</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- 결과 섹션 -->
+            <section id="result-section" class="section">
+                <div class="result-container">
+                    <canvas id="result-canvas"></canvas>
+                </div>
+                
+                <div class="controls">
+                    <button id="retake-btn" class="btn secondary">다시 찍기</button>
+                    <button id="white-bg-btn" class="btn secondary">🤖 AI 배경 제거</button>
+                    <button id="simple-bg-btn" class="btn secondary">⚡ 간단 배경 제거</button>
+                    <button id="download-btn" class="btn primary">📥 사진 다운로드</button>
+                </div>
+
+                <div class="mask-controls" id="mask-controls" style="display: none;">
+                    <label for="mask-threshold">배경 제거 강도:</label>
+                    <input type="range" id="mask-threshold" min="50" max="200" value="128" step="10">
+                    <span id="threshold-value">128</span>
+                    <button id="apply-threshold" class="btn secondary">적용</button>
+                </div>
+            </section>
+
+            <!-- 에러 섹션 -->
+            <section id="error-section" class="section">
+                <div class="error-container">
+                    <div class="error-icon">⚠️</div>
+                    <h2>카메라에 접근할 수 없습니다</h2>
+                    <p id="error-message">카메라 권한을 허용해주세요.</p>
+                    <button id="retry-btn" class="btn primary">다시 시도</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
