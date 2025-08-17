@@ -7,13 +7,8 @@ class PassportPhotoConverter {
         this.flipBtn = document.getElementById('flip-btn');
         this.retakeBtn = document.getElementById('retake-btn');
         this.whiteBgBtn = document.getElementById('white-bg-btn');
-        this.simpleBgBtn = document.getElementById('simple-bg-btn');
         this.downloadBtn = document.getElementById('download-btn');
         this.retryBtn = document.getElementById('retry-btn');
-        this.maskControls = document.getElementById('mask-controls');
-        this.maskThreshold = document.getElementById('mask-threshold');
-        this.thresholdValue = document.getElementById('threshold-value');
-        this.applyThreshold = document.getElementById('apply-threshold');
 
         // 파이썬 AI 서버 URL (환경에 따라 자동 설정)
         this.serverUrl = window.location.origin;
@@ -90,15 +85,10 @@ class PassportPhotoConverter {
         this.flipBtn.addEventListener('click', () => this.toggleFlip());
         this.retakeBtn.addEventListener('click', () => this.retakePhoto());
         this.whiteBgBtn.addEventListener('click', () => this.applyAIBackgroundRemoval());
-        this.simpleBgBtn.addEventListener('click', () => this.applySimpleBackgroundRemoval());
         this.downloadBtn.addEventListener('click', () => this.downloadPhoto());
         this.retryBtn.addEventListener('click', () => this.startCamera());
 
-        // 임계값 조정 이벤트
-        this.maskThreshold.addEventListener('input', (e) => {
-            this.thresholdValue.textContent = e.target.value;
-        });
-        this.applyThreshold.addEventListener('click', () => this.applyCustomThreshold());
+
     }
 
     toggleFlip() {
@@ -401,13 +391,13 @@ class PassportPhotoConverter {
                 // 파이썬 AI 서버 사용
                 await this.removeBackgroundWithPythonAI();
             } else {
-                // 기본 방식으로 폴백
-                this.removeBackgroundBasic();
+                alert('AI 배경 제거 서비스가 준비되지 않았습니다. 잠시 후 다시 시도해주세요.');
+                return;
             }
 
         } catch (error) {
             console.error('배경 변경 오류:', error);
-            alert('배경 변경 중 오류가 발생했습니다. 간단 배경 제거를 시도해보세요.');
+            alert('배경 변경 중 오류가 발생했습니다.');
         } finally {
             // 버튼 상태 복원
             this.whiteBgBtn.disabled = false;
@@ -486,35 +476,7 @@ class PassportPhotoConverter {
 
 
 
-    removeBackgroundBasic() {
-        const ctx = this.resultCanvas.getContext('2d');
 
-        // 현재 이미지 데이터 백업
-        const currentImageData = ctx.getImageData(0, 0, this.PASSPORT_WIDTH, this.PASSPORT_HEIGHT);
-
-        // 새로운 캔버스에 흰색 배경 생성
-        const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = this.PASSPORT_WIDTH;
-        tempCanvas.height = this.PASSPORT_HEIGHT;
-        const tempCtx = tempCanvas.getContext('2d');
-
-        // 흰색 배경 그리기
-        tempCtx.fillStyle = '#FFFFFF';
-        tempCtx.fillRect(0, 0, this.PASSPORT_WIDTH, this.PASSPORT_HEIGHT);
-
-        // 기존 이미지를 흰색 배경 위에 합성
-        tempCtx.putImageData(currentImageData, 0, 0);
-
-        // 배경 색상 처리
-        this.removeBackground(tempCtx);
-
-        // 결과를 원본 캔버스에 복사
-        ctx.clearRect(0, 0, this.PASSPORT_WIDTH, this.PASSPORT_HEIGHT);
-        ctx.drawImage(tempCanvas, 0, 0);
-
-        // 처리된 이미지 데이터 업데이트
-        this.processedImageData = this.resultCanvas.toDataURL('image/png');
-    }
 
     async applyAIBackgroundRemoval() {
         if (!this.capturedImageData) {
@@ -591,160 +553,11 @@ class PassportPhotoConverter {
         }
     }
 
-    applySimpleBackgroundRemoval() {
-        if (!this.capturedImageData) {
-            alert('변환할 이미지가 없습니다.');
-            return;
-        }
 
-        try {
-            this.simpleBgBtn.disabled = true;
-            this.simpleBgBtn.textContent = '처리 중...';
 
-            // 원본 이미지를 여권사진 크기로 조정 후 배경 제거
-            const img = new Image();
-            img.onload = () => {
-                // 여권사진 크기로 캔버스 설정
-                this.resultCanvas.width = this.PASSPORT_WIDTH;
-                this.resultCanvas.height = this.PASSPORT_HEIGHT;
 
-                const ctx = this.resultCanvas.getContext('2d');
-                ctx.clearRect(0, 0, this.PASSPORT_WIDTH, this.PASSPORT_HEIGHT);
 
-                // 이미지를 여권 사진 크기로 조정하여 그리기
-                ctx.drawImage(img, 0, 0, this.PASSPORT_WIDTH, this.PASSPORT_HEIGHT);
 
-                // 간단한 색상 기반 배경 제거
-                this.removeBackgroundBasic();
-
-                // 임계값 조정 컨트롤 표시
-                this.maskControls.style.display = 'block';
-
-                alert('간단 배경 제거 완료! 아래 슬라이더로 미세 조정 가능합니다.');
-
-                // 버튼 상태 복원
-                this.simpleBgBtn.disabled = false;
-                this.simpleBgBtn.textContent = '⚡ 간단 배경 제거';
-            };
-            img.src = this.capturedImageData;
-
-        } catch (error) {
-            console.error('배경 제거 오류:', error);
-            alert('배경 제거 중 오류가 발생했습니다.');
-            this.simpleBgBtn.disabled = false;
-            this.simpleBgBtn.textContent = '⚡ 간단 배경 제거';
-        }
-    }
-
-    applyCustomThreshold() {
-        if (!this.capturedImageData) {
-            alert('원본 이미지가 없습니다.');
-            return;
-        }
-
-        const threshold = parseInt(this.maskThreshold.value);
-
-        // 원본 이미지로 다시 시작
-        const img = new Image();
-        img.onload = () => {
-            // 기본 크롭 적용
-            this.cropAndResizeImage(img);
-
-            // 사용자 정의 임계값으로 배경 제거
-            this.removeBackgroundWithThreshold(threshold);
-
-            // 결과 업데이트
-            this.processedImageData = this.resultCanvas.toDataURL('image/png');
-        };
-        img.src = this.capturedImageData;
-    }
-
-    removeBackgroundWithThreshold(threshold) {
-        const ctx = this.resultCanvas.getContext('2d');
-        const imageData = ctx.getImageData(0, 0, this.PASSPORT_WIDTH, this.PASSPORT_HEIGHT);
-        const data = imageData.data;
-
-        for (let i = 0; i < data.length; i += 4) {
-            const r = data[i];
-            const g = data[i + 1];
-            const b = data[i + 2];
-
-            // 피부톤 감지
-            const isPossibleSkin = (r > g && r > b && r > 95 && g > 40 && b > 20) ||
-                                  (r > 220 && g > 210 && b > 170);
-
-            // 밝기 계산
-            const brightness = (r + g + b) / 3;
-
-            // 배경으로 판단되는 조건
-            const isBackground = !isPossibleSkin && (
-                brightness < threshold * 0.5 || // 어두운 배경
-                brightness > threshold * 1.5 || // 밝은 배경
-                (Math.abs(r - g) < 30 && Math.abs(g - b) < 30) // 회색 계열
-            );
-
-            if (isBackground) {
-                data[i] = 255;     // R
-                data[i + 1] = 255; // G
-                data[i + 2] = 255; // B
-            }
-        }
-
-        ctx.putImageData(imageData, 0, 0);
-    }
-
-    removeBackground(ctx) {
-        const imageData = ctx.getImageData(0, 0, this.PASSPORT_WIDTH, this.PASSPORT_HEIGHT);
-        const data = imageData.data;
-
-        // 개선된 배경 제거 알고리즘
-        for (let i = 0; i < data.length; i += 4) {
-            const r = data[i];
-            const g = data[i + 1];
-            const b = data[i + 2];
-
-            // 피부톤 감지 (더 정확한 범위)
-            const isPossibleSkin = (
-                // 일반적인 피부톤
-                (r > g && r > b && r > 95 && g > 40 && b > 20 && r < 255 && g < 220 && b < 180) ||
-                // 밝은 피부톤
-                (r > 220 && g > 210 && b > 170 && r < 255 && g < 255 && b < 230) ||
-                // 어두운 피부톤
-                (r > 80 && g > 60 && b > 40 && r > g && g >= b && r < 200)
-            );
-
-            // 머리카락/옷 색상 감지
-            const isPossibleHairOrClothing = (
-                // 어두운 머리카락
-                (r < 100 && g < 100 && b < 100 && !(r > 200 && g > 200 && b > 200)) ||
-                // 일반적인 옷 색상 (너무 밝지 않은)
-                (r < 220 && g < 220 && b < 220 && !(Math.abs(r-g) < 20 && Math.abs(g-b) < 20 && r > 180))
-            );
-
-            // 명백한 배경 색상
-            const isObviousBackground = (
-                // 순백색 또는 매우 밝은 색상
-                (r > 240 && g > 240 && b > 240) ||
-                // 회색 계열 배경 (RGB 값이 매우 비슷하고 중간 밝기)
-                (Math.abs(r - g) < 25 && Math.abs(g - b) < 25 && Math.abs(r - b) < 25 &&
-                 r > 120 && r < 240) ||
-                // 매우 어두운 배경
-                (r < 40 && g < 40 && b < 40)
-            );
-
-            // 사람이 아닌 것으로 판단되는 경우 배경으로 처리
-            const isLikelyBackground = isObviousBackground && !isPossibleSkin && !isPossibleHairOrClothing;
-
-            if (isLikelyBackground) {
-                data[i] = 255;     // R
-                data[i + 1] = 255; // G
-                data[i + 2] = 255; // B
-                // 알파값은 유지
-            }
-        }
-
-        ctx.putImageData(imageData, 0, 0);
-    }
 
     displayResult(imageData) {
         // 결과 이미지 데이터 저장 (다운로드용)
@@ -759,9 +572,6 @@ class PassportPhotoConverter {
         // 버튼 상태 복원
         this.captureBtn.disabled = false;
         this.captureBtn.textContent = '촬영하기';
-
-        // 마스크 컨트롤 숨기기
-        this.maskControls.style.display = 'none';
 
         // 카메라 섹션으로 돌아가기
         this.showSection('camera');
