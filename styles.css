@@ -100,6 +100,7 @@ header p {
     height: auto;
     display: block;
     background: #000;
+    transform: scaleX(-1); /* 좌우반전 */
 }
 
 /* 가이드 오버레이 */
@@ -181,6 +182,16 @@ header p {
     border-radius: 10px;
     padding: 20px;
     margin-top: 20px;
+    border-left: 4px solid #667eea;
+}
+
+.instructions h3 {
+    color: #333;
+    margin-bottom: 15px;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .instructions ul {
@@ -188,17 +199,27 @@ header p {
 }
 
 .instructions li {
-    padding: 8px 0;
+    padding: 10px 0;
     position: relative;
     padding-left: 25px;
+    line-height: 1.5;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.instructions li:last-child {
+    border-bottom: none;
 }
 
 .instructions li:before {
-    content: "✓";
+    content: "📸";
     position: absolute;
     left: 0;
-    color: #28a745;
-    font-weight: bold;
+    font-size: 14px;
+}
+
+.instructions strong {
+    color: #667eea;
+    font-weight: 600;
 }
 
 /* 에러 섹션 */

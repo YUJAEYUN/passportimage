@@ -196,8 +196,9 @@ class PassportPhotoConverter {
             tempCanvas.width = this.video.videoWidth;
             tempCanvas.height = this.video.videoHeight;
 
-            // 비디오 프레임을 캔버스에 그리기
-            tempCtx.drawImage(this.video, 0, 0);
+            // 비디오 프레임을 캔버스에 좌우반전하여 그리기
+            tempCtx.scale(-1, 1); // 좌우반전
+            tempCtx.drawImage(this.video, -tempCanvas.width, 0);
 
             // 캡처된 이미지 데이터 저장
             this.capturedImageData = tempCanvas.toDataURL('image/png');

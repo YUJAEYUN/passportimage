@@ -1,5 +1,21 @@
 const express = require('express');
 const cors = require('cors');
+const multer = require('multer');
+const sharp = require('sharp');
+const { OpenAI } = require('openai');
+
+// OpenAI 클라이언트 초기화
+const openai = new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY || 'your-api-key-here'
+});
+
+// Multer 설정 (메모리 저장)
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+        fileSize: 10 * 1024 * 1024 // 10MB 제한
+    }
+});
 
 const app = express();
 const port = 3001;
