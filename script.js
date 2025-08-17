@@ -203,33 +203,12 @@ class PassportPhotoConverter {
             // 촬영 효과 (플래시)
             this.showCaptureEffect();
 
-            // 가이드라인 영역 계산 (SVG 좌표를 비디오 좌표로 변환)
-            const videoElement = this.video;
-            const videoRect = videoElement.getBoundingClientRect();
-
-            // SVG 가이드라인 좌표 (viewBox="0 0 350 450", 가이드 영역: x=50, y=50, width=250, height=320)
-            const guideX = 50;
-            const guideY = 50;
-            const guideWidth = 250;
-            const guideHeight = 320;
-            const svgWidth = 350;
-            const svgHeight = 450;
-
-            // 비디오 실제 크기 대비 가이드 영역 비율 계산
-            const scaleX = this.video.videoWidth / videoRect.width;
-            const scaleY = this.video.videoHeight / videoRect.height;
-
-            // 오버레이 크기 대비 가이드 영역 비율
-            const guideRatioX = guideX / svgWidth;
-            const guideRatioY = guideY / svgHeight;
-            const guideRatioWidth = guideWidth / svgWidth;
-            const guideRatioHeight = guideHeight / svgHeight;
-
-            // 비디오에서 크롭할 실제 좌표 계산
-            const cropX = videoRect.width * guideRatioX * scaleX;
-            const cropY = videoRect.height * guideRatioY * scaleY;
-            const cropWidth = videoRect.width * guideRatioWidth * scaleX;
-            const cropHeight = videoRect.height * guideRatioHeight * scaleY;
+            // 가이드라인 비율 기반 크롭 (더 간단한 방법)
+            // SVG 가이드라인: viewBox="0 0 350 450", 가이드 영역: x=50, y=50, width=250, height=320
+            const guideRatioX = 50 / 350;      // 0.143 (14.3%)
+            const guideRatioY = 50 / 450;      // 0.111 (11.1%)
+            const guideRatioWidth = 250 / 350; // 0.714 (71.4%)
+            const guideRatioHeight = 320 / 450; // 0.711 (71.1%)
 
             // 전체 비디오 프레임을 임시 캔버스에 그리기
             const fullCanvas = document.createElement('canvas');
@@ -244,18 +223,38 @@ class PassportPhotoConverter {
                 fullCtx.drawImage(this.video, 0, 0);
             }
 
+            // 비디오 크기 기준으로 크롭 영역 계산
+            const cropX = this.video.videoWidth * guideRatioX;
+            const cropY = this.video.videoHeight * guideRatioY;
+            const cropWidth = this.video.videoWidth * guideRatioWidth;
+            const cropHeight = this.video.videoHeight * guideRatioHeight;
+
+            // 디버깅 로그
+            console.log('비디오 크기:', this.video.videoWidth, 'x', this.video.videoHeight);
+            console.log('크롭 영역:', Math.round(cropX), Math.round(cropY), Math.round(cropWidth), Math.round(cropHeight));
+            console.log('크롭 비율:', guideRatioX.toFixed(3), guideRatioY.toFixed(3), guideRatioWidth.toFixed(3), guideRatioHeight.toFixed(3));
+
             // 가이드라인 영역만 크롭하여 새 캔버스에 그리기
             const cropCanvas = document.createElement('canvas');
             const cropCtx = cropCanvas.getContext('2d');
             cropCanvas.width = cropWidth;
             cropCanvas.height = cropHeight;
 
+            // 좌우반전 시 크롭 X 좌표 조정
+            let finalCropX = cropX;
+            if (this.isFlipped) {
+                // 좌우반전된 이미지에서는 X 좌표를 반대로 계산
+                finalCropX = this.video.videoWidth - cropX - cropWidth;
+            }
+
             // 크롭된 영역을 새 캔버스에 그리기
             cropCtx.drawImage(
                 fullCanvas,
-                cropX, cropY, cropWidth, cropHeight,  // 소스 영역
-                0, 0, cropWidth, cropHeight           // 대상 영역
+                finalCropX, cropY, cropWidth, cropHeight,  // 소스 영역
+                0, 0, cropWidth, cropHeight                // 대상 영역
             );
+
+            console.log('최종 크롭 X:', Math.round(finalCropX), '(좌우반전:', this.isFlipped, ')');
 
             // 캡처된 이미지 데이터 저장
             this.capturedImageData = cropCanvas.toDataURL('image/png');
