@@ -2,7 +2,7 @@
 providers = ["python"]
 
 [phases.install]
-cmds = ["pip install -r requirements.txt"]
+cmds = ["pip3 install -r requirements.txt"]
 
 [start]
-cmd = "python python_server.py"
+cmd = "python3 python_server.py"
