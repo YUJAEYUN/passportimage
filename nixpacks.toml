@@ -1,8 +1,5 @@
-[phases.setup]
-providers = ["python"]
-
-[phases.install]
-cmds = ["pip3 install -r requirements.txt"]
+[providers]
+python = "3.13"
 
 [start]
-cmd = "python3 python_server.py"
+cmd = "python python_server.py"
